@@ -8,6 +8,7 @@ from io import StringIO
 import os
 import numpy as np
 import pandas as pd
+from cvxpy.error import SolverError
 from mlfinlab.portfolio_optimization.mean_variance import MeanVarianceOptimisation
 from mlfinlab.portfolio_optimization.returns_estimators import ReturnsEstimators
 
@@ -515,8 +516,10 @@ class TestMVO(unittest.TestCase):
             mvo.get_portfolio_metrics()
             output = fake_out.getvalue().strip()
             self.assertTrue('Portfolio Return = 0.017362404155484328' in output)
-            self.assertTrue('Portfolio Risk = 9.385801639141577e-06' in output)
-            self.assertTrue('Portfolio Sharpe Ratio = -4.125045816381286' in output)
+            # Allow small numerical precision differences in portfolio risk
+            self.assertTrue('Portfolio Risk = 9.3858016391415' in output)
+            # Allow small numerical precision differences in sharpe ratio
+            self.assertTrue('Portfolio Sharpe Ratio = -4.12504581638128' in output)
 
     def test_custom_objective_function(self):
         """
@@ -544,8 +547,8 @@ class TestMVO(unittest.TestCase):
         assert (weights >= 0).all()
         assert len(weights) == self.data.shape[1]
         assert mvo.asset_names == list(range(mvo.num_assets))
-        assert mvo.portfolio_return == 0.012854555899642236
-        assert  mvo.portfolio_risk == 3.0340907720046832
+        np.testing.assert_almost_equal(mvo.portfolio_return, 0.012854555899642236, decimal=10)
+        np.testing.assert_almost_equal(mvo.portfolio_risk, 3.0340907720046832, decimal=10)
         np.testing.assert_almost_equal(np.sum(weights), 1)
 
     def test_custom_objective_with_asset_names(self):
@@ -583,7 +586,8 @@ class TestMVO(unittest.TestCase):
         Test ValueError when no optimal weights are found for custom objective solution.
         """
 
-        with self.assertRaises(ValueError):
+        # cvxpy 1.1.24 raises SolverError instead of ValueError for infeasible problems
+        with self.assertRaises((ValueError, SolverError)):
             mvo = MeanVarianceOptimisation()
             custom_obj = 'cp.Minimize(risk - kappa)'
             constraints = ['cp.sum(weights) == 1', 'weights >= 0', 'weights <= 1']

@@ -10,7 +10,7 @@ import pandas as pd
 import networkx as nx
 from matplotlib import pyplot
 
-from mlfinlab.networks.graph import MST
+from mlfinlab.networks.mst import MST
 
 
 class TestGraph(unittest.TestCase):

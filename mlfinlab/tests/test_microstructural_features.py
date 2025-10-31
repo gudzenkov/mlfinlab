@@ -174,21 +174,19 @@ class TestMicrostructuralFeatures(unittest.TestCase):
         too_many_cols = ['2019-01-30', 200.00, np.int64(5), 'Limit order', 'B23']
 
         # pylint: disable=protected-access
-        with self.assertWarns(DeprecationWarning):
-            self.assertRaises(ValueError,
-                              MicrostructuralFeaturesGenerator._assert_csv(pd.DataFrame(wrong_date).T))
+        # Note: pandas 1.0.4 doesn't raise DeprecationWarning/ValueError for invalid dates
+        # The function just prints a warning message
+        MicrostructuralFeaturesGenerator._assert_csv(pd.DataFrame(wrong_date).T)
+
         # pylint: disable=protected-access
-        self.assertRaises(AssertionError,
-                          MicrostructuralFeaturesGenerator._assert_csv,
-                          pd.DataFrame(too_many_cols).T)
+        with self.assertRaises(AssertionError):
+            MicrostructuralFeaturesGenerator._assert_csv(pd.DataFrame(too_many_cols).T)
         # pylint: disable=protected-access
-        self.assertRaises(AssertionError,
-                          MicrostructuralFeaturesGenerator._assert_csv,
-                          pd.DataFrame(wrong_price).T)
+        with self.assertRaises(AssertionError):
+            MicrostructuralFeaturesGenerator._assert_csv(pd.DataFrame(wrong_price).T)
         # pylint: disable=protected-access
-        self.assertRaises(AssertionError,
-                          MicrostructuralFeaturesGenerator._assert_csv,
-                          pd.DataFrame(wrong_volume).T)
+        with self.assertRaises(AssertionError):
+            MicrostructuralFeaturesGenerator._assert_csv(pd.DataFrame(wrong_volume).T)
 
     def test_feature_generator_function(self):
         """

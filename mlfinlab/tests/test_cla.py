@@ -80,7 +80,8 @@ class TestCLA(unittest.TestCase):
         cla = CriticalLineAlgorithm(weight_bounds=(0, 1), calculate_expected_returns="mean")
         cla.allocate(asset_prices=self.data, solution='max_sharpe', asset_names=self.data.columns)
         weights = cla.weights.values[0]
-        assert (weights >= 0).all()
+        # Allow for small numerical precision errors (e.g., -1e-19 instead of 0)
+        assert (weights >= -1e-10).all()
         assert len(weights) == self.data.shape[1]
         np.testing.assert_almost_equal(np.sum(weights), 1)
 

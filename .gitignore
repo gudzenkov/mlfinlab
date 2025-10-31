@@ -10,3 +10,5 @@ cover/
 *.pickle
 */.ipynb_checkpoints/*
 mlfinlab.egg-info/*
+.venv
+.eggs
