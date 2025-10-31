@@ -1,6 +1,6 @@
 <div align="center">
    <a href="https://hudsonthames.org/">
-   <img src="https://raw.githubusercontent.com/hudson-and-thames/mlfinlab/master/docs/source/logo/Hudson%20%26%20Thames_verticalblack.png" height="300"><br>
+   <img src="https://raw.githubusercontent.com/hudson-and-thames/mlfinlab/master/.github/logo/hudson_and_thames_logo.png" height="300"><br>
 </div>
 
 
@@ -19,8 +19,6 @@ MlFinlab is a python package which helps portfolio managers and traders who want
 Adding MlFinLab to your companies pipeline is like adding a department of PhD researchers to your team.
 
 > **pip install mlfinlab**
-
-For a detailed installation guide for MacOS, Linux, and Windows please visit [this link](https://mlfinlab.readthedocs.io/en/latest/getting_started/installation.html).
 
 We source all of our implementations from the most elite and peer-reviewed journals. Including publications from: 
 1. [The Journal of Financial Data Science](https://jfds.pm-research.com/)
@@ -102,22 +100,10 @@ Benefits include:
 6. Subscription to project release updates and news.
 
 ### Platinum Sponsor:
-<div align="center">
-   <a href="https://hudsonthames.org/sponsors/">
-   <img src="https://raw.githubusercontent.com/hudson-and-thames/mlfinlab/master/docs/source/logo/plat_sponsors.png" height="200"><br>
-</div>
-
-
 * [Machine Factor Technologies](https://machinefactor.tech/)
 * [alis_](https://alis.capital/)
 
 ### Gold Sponsors:
-<div align="center">
-   <a href="https://hudsonthames.org/sponsors/">
-   <img src="https://raw.githubusercontent.com/hudson-and-thames/mlfinlab/master/docs/source/logo/gold_sponsors.png" height="300"><br>
-</div>
-
-
 * [E.P. Chan & Associates](https://www.epchan.com/)
 * [PolarStar](https://www.polarstarfunds.com/)
 * [Markov Capital](http://www.markovcapital.se/)
