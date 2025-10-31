@@ -24,8 +24,24 @@ class HistoryWeightRegression:
             fisher info matrix from the training data X (Their values are the same). If this number is too large then it
             may lead to numerical issues. Defaults to False. Toggle this off to save some computing time.
         """
+        self.Y_train = Y_train
+        self.X_train = X_train
+        # Aliases for backward compatibility with notebook examples
+        self.X = X_train
+        self.Y = Y_train
 
-        pass
+        self.n = X_train.shape[0]
+        self.k = X_train.shape[1]
+
+        # Calculate training data statistics
+        self.X_avg = np.mean(X_train, axis=0)
+        self.Y_avg = np.mean(Y_train)
+
+        # Center the training data
+        X_centered = X_train - self.X_avg
+
+        # Calculate covariance and fisher info matrices
+        self.cov_mtx, self.fisher_info_mtx = self._calc_cov_and_fisher(X_centered, check_condi_num)
 
     def get_fit_result(self) -> dict:
         """
@@ -33,8 +49,15 @@ class HistoryWeightRegression:
 
         :return: (dict) The fit result and associated statistics.
         """
-
-        pass
+        return {
+            'n_samples': self.n,
+            'n_features': self.k,
+            'X_mean': self.X_avg,
+            'Y_mean': self.Y_avg,
+            'covariance_matrix': self.cov_mtx,
+            'fisher_info_matrix': self.fisher_info_mtx,
+            'condition_number': np.linalg.cond(self.cov_mtx)
+        }
 
     def predict(self, X_t: np.array, relev_ratio_threshold: float = 1) -> np.array:
         """
@@ -56,8 +79,20 @@ class HistoryWeightRegression:
             ranked by relevance to x_t. Defaults to 1.
         :return: (np.array) The predicted results in col 0, and standard deviations in col 1.
         """
+        # Handle 1D input
+        if len(X_t.shape) == 1:
+            X_t = X_t.reshape(1, -1)
 
-        pass
+        n_t = X_t.shape[0]
+        results = np.zeros((n_t, 2))
+
+        # Predict for each test instance
+        for i in range(n_t):
+            pred, std = self.predict_one_val(X_t[i], relev_ratio_threshold)
+            results[i, 0] = pred
+            results[i, 1] = std
+
+        return results
 
     def predict_one_val(self, x_t: np.array, relev_ratio_threshold: float = 1) -> Tuple[float, float]:
         """
@@ -76,8 +111,25 @@ class HistoryWeightRegression:
             ranked by relevance to x_t. Defaults to 1.
         :return: (Tuple[float, float]) The predicted result and associated standard deviation.
         """
+        # Get subsample based on relevance threshold
+        X_sub, Y_sub, _, std = self.find_subsample(x_t, relev_ratio_threshold, above=True)
 
-        pass
+        n_sub = len(Y_sub)
+        if n_sub == 0:
+            return float(self.Y_avg), 0.0
+
+        # Calculate subsample statistics
+        y_avg_sub = np.mean(Y_sub)
+
+        # Use matrix form for prediction
+        # y_t := y_avg_sub + 1/(n-1) * (x_t - x_avg).T @ fisher_info_mtx @ (X_sub - x_avg).T @ (y_sub - y_avg_sub)
+        x_t_centered = x_t - self.X_avg
+        X_sub_centered = X_sub - self.X_avg
+        y_sub_centered = Y_sub - y_avg_sub
+
+        prediction = y_avg_sub + (1 / (n_sub - 1)) * x_t_centered.T @ self.fisher_info_mtx @ X_sub_centered.T @ y_sub_centered
+
+        return float(prediction), float(std)
 
     def find_subsample(self, x_t: np.array, relev_ratio_threshold: float = 1, above: bool = True) \
             -> Tuple[np.array, np.array, np.array, float]:
@@ -99,8 +151,37 @@ class HistoryWeightRegression:
         :return: (Tuple[np.array, np.array, np.array, float]) The subsample for X, for Y, the corresponding
             indices to select the subsample and the std.
         """
+        # Calculate relevance for each training sample with x_t
+        relevances = np.array([self.calc_relevance(x_i, x_t) for x_i in self.X_train])
 
-        pass
+        # Determine threshold percentile
+        if above:
+            threshold_value = np.percentile(relevances, (1 - relev_ratio_threshold) * 100)
+            indices = np.where(relevances >= threshold_value)[0]
+        else:
+            threshold_value = np.percentile(relevances, relev_ratio_threshold * 100)
+            indices = np.where(relevances <= threshold_value)[0]
+
+        # Get subsamples
+        X_sub = self.X_train[indices]
+        Y_sub = self.Y_train[indices]
+        relevances_sub = relevances[indices]
+
+        # Calculate standard deviation using the formula from docstring
+        n_sub = len(Y_sub)
+        if n_sub > 1:
+            var_y = np.var(Y_sub, ddof=1)
+            y_mean = np.mean(Y_sub)
+            var_r = np.var(relevances_sub, ddof=1)
+
+            var_yt_hat = ((n_sub - 1) / n_sub**2 * var_y +
+                          1 / n_sub * y_mean**2 +
+                          (var_y / n_sub + y_mean**2 / (n_sub - 1)) * var_r)
+            std = np.sqrt(max(0, var_yt_hat))
+        else:
+            std = 0.0
+
+        return X_sub, Y_sub, indices, std
 
     @staticmethod
     def _calc_cov_and_fisher(X: np.array, check_condi_num: bool = False) -> Tuple[np.array, np.array]:
@@ -116,8 +197,20 @@ class HistoryWeightRegression:
             may lead to numerical issues. Defaults to False.
         :return: (Tuple[np.array, np.array]) The covariance matrix and its inverse.
         """
+        n = X.shape[0]
 
-        pass
+        # Calculate covariance matrix: cov = X.T @ X / (n-1)
+        cov_mtx = X.T @ X / (n - 1)
+
+        # Calculate fisher info matrix: fisher_info_mtx = (n-1) * inv(X.T @ X)
+        fisher_info_mtx = np.linalg.inv(cov_mtx) / (n - 1)
+
+        if check_condi_num:
+            cond_num = np.linalg.cond(cov_mtx)
+            if cond_num > 1e10:
+                warnings.warn(f"Condition number is {cond_num:.2e}, which may lead to numerical instability.")
+
+        return cov_mtx, fisher_info_mtx
 
     def calc_relevance(self, x_i: np.array, x_j: np.array, fisher_info_mtx: np.array = None) -> float:
         """
@@ -131,8 +224,13 @@ class HistoryWeightRegression:
             fisher info matrix stored in the class calculated using training data.
         :return: (float) The relevance value.
         """
+        sim = self.calc_sim(x_i, x_j, fisher_info_mtx)
+        info_i = self.calc_info(x_i, fisher_info_mtx)
+        info_j = self.calc_info(x_j, fisher_info_mtx)
 
-        pass
+        relevance = sim + info_i + info_j
+
+        return float(relevance)
 
     def calc_sim(self, x_i: np.array, x_j: np.array, fisher_info_mtx: np.array = None) -> float:
         """
@@ -146,8 +244,13 @@ class HistoryWeightRegression:
             fisher info matrix stored in the class calculated using training data.
         :return: (float) The value of similarity.
         """
+        if fisher_info_mtx is None:
+            fisher_info_mtx = self.fisher_info_mtx
 
-        pass
+        diff = x_i - x_j
+        sim = -0.5 * diff.T @ fisher_info_mtx @ diff
+
+        return float(sim)
 
     def calc_info(self, x_i: np.array, fisher_info_mtx: np.array = None) -> float:
         """
@@ -161,5 +264,10 @@ class HistoryWeightRegression:
             fisher info matrix stored in the class calculated using training data.
         :return: (float) The informativeness value.
         """
+        if fisher_info_mtx is None:
+            fisher_info_mtx = self.fisher_info_mtx
 
-        pass
+        diff = x_i - self.X_avg
+        info = 0.5 * diff.T @ fisher_info_mtx @ diff
+
+        return float(info)
